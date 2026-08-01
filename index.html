@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學測作文批改器 | GSAT Essay Corrector</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- DaisyUI CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.4/dist/full.css" rel="stylesheet" type="text/css" />
+    <!-- Chart.js for Radar and Line Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PDF.js for PDF Parsing and Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563EB',
+                        secondary: '#4F46E5',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        error: '#EF4444',
+                        neutralBg: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Microsoft JhengHei', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            font-family: 'Inter', 'Microsoft JhengHei', sans-serif;
+            min-height: 100vh;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-xl shadow-md">
+                    ✨✍️
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-800 tracking-tight flex items-center gap-2">
+                        學測作文批改器
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-semibold">CEEC AI v3.5</span>
+                    </h1>
+                    <p class="text-xs text-slate-500">24H 即時大考標準英文與國寫（知性/情意）批改助手</p>
+                </div>
+            </div>
+
+            <!-- Header Controls -->
+            <div class="flex items-center space-x-3">
+                <div class="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200">
+                    <i class="fa-solid fa-user-graduate text-blue-600"></i>
+                    <span id="roleLabel">學生模式</span>
+                </div>
+
+                <div id="authContainer">
+                    <button id="loginBtn" class="btn btn-sm btn-primary text-white border-0 bg-blue-600 hover:bg-blue-700 shadow-sm gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>登入 / 註冊</span>
+                    </button>
+                    <div id="userInfo" class="hidden flex items-center space-x-2">
+                        <img id="userAvatar" src="https://placehold.co/100x100/2563eb/ffffff?text=U" class="w-8 h-8 rounded-full ring-2 ring-blue-500" alt="Avatar">
+                        <span id="userName" class="text-sm font-semibold text-slate-700 hidden sm:inline">用戶</span>
+                        <button id="logoutBtn" class="btn btn-ghost btn-xs text-slate-500 hover:text-red-600" title="登出">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Navigation Tabs & Subject Switcher -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 mb-6 gap-4 md:gap-0">
+            <div class="flex space-x-1 sm:space-x-2">
+                <button id="tabNew" class="px-4 py-2.5 font-medium text-sm border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-pen-nib"></i>
+                    <span>新建作文批改</span>
+                </button>
+                <button id="tabDashboard" class="px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>學習歷程與雷達圖</span>
+                </button>
+                <button id="tabGuide" class="px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>大考評分規準說明</span>
+                </button>
+            </div>
+
+            <!-- Subject Switcher -->
+            <div class="bg-slate-200 p-1 rounded-xl flex items-center text-xs font-semibold self-stretch md:self-auto overflow-x-auto">
+                <button id="langEnglishBtn" class="px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm transition-all flex items-center gap-1 font-bold whitespace-nowrap">
+                    🇬🇧 英文作文
+                </button>
+                <button id="langChineseIntellectBtn" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 whitespace-nowrap">
+                    🇹🇼 國寫 (知性題)
+                </button>
+                <button id="langChineseEmotionBtn" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 whitespace-nowrap">
+                    🇹🇼 國寫 (情意題)
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 1: NEW ESSAY GRADING -->
+        <div id="sectionNewEssay" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Input Column (5 cols) -->
+            <div class="lg:col-span-5 space-y-5">
+                <!-- Gemini API Key Config Card -->
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-4 text-white shadow-sm space-y-2.5 border border-slate-700">
+                    <div class="flex items-center justify-between">
+                        <label for="apiKeyInput" class="text-xs font-bold flex items-center gap-1.5 text-blue-300">
+                            <i class="fa-solid fa-key text-amber-400"></i>
+                            <span>Google Gemini API Key 設定</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-300 hover:text-white flex items-center gap-1 underline transition-colors">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                <span>取得免費 Key</span>
+                            </a>
+                            <button id="clearApiKeyBtn" type="button" class="text-[11px] text-red-400 hover:text-red-300 underline transition-colors" title="清除保存的 Key">
+                                清除 Key
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input id="apiKeyInput" type="password" placeholder="貼上您的 Gemini API Key (AIzaSy...)" class="input input-sm w-full bg-slate-800/90 border border-slate-700 text-white placeholder-slate-400 text-xs rounded-xl focus:outline-none focus:border-blue-500 pr-10 font-mono">
+                        <button id="toggleApiKeyVisibilityBtn" type="button" class="absolute right-2 text-slate-400 hover:text-white text-xs p-1" title="顯示/隱藏 Key">
+                            <i id="apiKeyEyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-tight">
+                        🔒 API Key 僅存於瀏覽器 Local Storage，確保安全。
+                    </p>
+                </div>
+
+                <!-- Input Control Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-file-signature text-blue-600"></i>
+                            <span>寫作主題與內容</span>
+                        </h2>
+                        <!-- Input Mode Selector -->
+                        <div class="join join-horizontal border border-slate-200 rounded-lg p-0.5 bg-slate-50">
+                            <button id="inputModeTextBtn" class="join-item btn btn-xs btn-active border-0 bg-white shadow-xs text-blue-600 font-semibold px-2.5">
+                                ✍️ 文字鍵入
+                            </button>
+                            <button id="inputModeOcrBtn" class="join-item btn btn-xs border-0 text-slate-600 font-semibold px-2.5">
+                                📷 手寫拍照
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Topic / Prompt Title Input -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">
+                            <i class="fa-solid fa-tag text-blue-500 mr-1"></i>題目名稱 (辨識標籤)
+                        </label>
+                        <input id="essayTitleInput" type="text" placeholder="例：112 學測國寫第一題「貼標籤」" class="input input-sm input-bordered w-full rounded-lg focus:outline-blue-500 text-sm mb-3">
+
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-600">
+                                <i class="fa-solid fa-clipboard-list text-blue-500 mr-1"></i>題目原文與寫作需求
+                            </label>
+                            <button id="togglePromptOcrBtn" type="button" class="btn btn-xs btn-outline btn-primary font-semibold gap-1 hover:bg-blue-50">
+                                <i class="fa-solid fa-camera"></i>
+                                <span>拍題 / 上傳題目圖</span>
+                            </button>
+                        </div>
+
+                        <!-- Prompt OCR Container -->
+                        <div id="promptOcrContainer" class="hidden mb-3 p-3 bg-blue-50/60 border border-blue-200 rounded-xl space-y-2">
+                            <div id="promptDropZone" class="border-2 border-dashed border-blue-300 hover:border-blue-500 rounded-lg p-3 text-center cursor-pointer bg-white transition-all">
+                                <input type="file" id="promptFileInput" accept="image/*,.pdf,application/pdf" class="hidden">
+                                <div class="flex items-center justify-center space-x-2 text-xs text-slate-600">
+                                    <i class="fa-solid fa-image text-blue-500 text-base"></i>
+                                    <span>點擊上傳題目照片/PDF，或將檔案拖曳至此</span>
+                                </div>
+                            </div>
+                            <div id="promptImagePreviewBox" class="hidden flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200">
+                                <div class="flex items-center space-x-2 truncate">
+                                    <img id="promptImagePreview" src="" class="w-8 h-8 object-cover rounded border" alt="Prompt Preview">
+                                    <span id="promptImageName" class="text-xs text-slate-600 truncate">prompt.jpg</span>
+                                </div>
+                                <button id="runPromptOcrBtn" type="button" class="btn btn-xs btn-primary gap-1">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                    辨識題目文字
+                                </button>
+                            </div>
+                        </div>
+
+                        <textarea id="essayPromptTextarea" rows="3" placeholder="在此輸入或貼上題目原文、引言資料、寫作條件與字數限制，AI 將深度核對文章是否切題..." class="textarea textarea-bordered w-full rounded-xl focus:outline-blue-500 text-slate-800 text-sm leading-relaxed custom-scrollbar font-sans p-3"></textarea>
+                    </div>
+
+                    <!-- OCR Upload Box (Handwritten Essay) -->
+                    <div id="ocrUploadBox" class="hidden space-y-3">
+                        <label class="block text-xs font-semibold text-slate-600">
+                            <i class="fa-solid fa-camera text-blue-500 mr-1"></i>上傳手寫考卷 (支援 JPG, PNG, PDF)
+                        </label>
+                        <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-5 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/30 transition-all">
+                            <input type="file" id="ocrFileInput" accept="image/*,.pdf,application/pdf" class="hidden">
+                            <div class="space-y-1">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-500"></i>
+                                <p class="text-xs font-semibold text-slate-700">點擊或拖曳手寫考卷照片 / PDF 至此</p>
+                                <p class="text-[11px] text-slate-400">系統自動進行圖像優化與辨識</p>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview & Run OCR Button -->
+                        <div id="imagePreviewBox" class="hidden flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-3 truncate">
+                                <img id="imagePreview" src="" class="w-12 h-12 object-cover rounded-lg border border-slate-200" alt="Preview">
+                                <div class="truncate">
+                                    <p id="imageName" class="text-xs font-bold text-slate-700 truncate">essay.jpg</p>
+                                    <p class="text-[10px] text-slate-400">已成功載入</p>
+                                </div>
+                            </div>
+                            <button id="runOcrBtn" type="button" class="btn btn-sm btn-primary gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                辨識手寫字
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Essay Text Area (Single Area for English & Emotional) -->
+                    <div id="singleEssayContainer">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-slate-600">
+                                <i class="fa-solid fa-align-left text-blue-500 mr-1"></i>作文內文
+                            </label>
+                            <span id="wordCountLabel" class="text-xs font-mono text-slate-500">0 字</span>
+                        </div>
+                        <textarea id="essayTextarea" rows="10" placeholder="在此處鍵入或顯示辨識後的作文內容..." class="textarea textarea-bordered w-full rounded-xl focus:outline-blue-500 text-slate-800 text-sm leading-relaxed custom-scrollbar font-sans p-3"></textarea>
+                    </div>
+
+                    <!-- Dual Sub-Questions Text Areas (For Chinese Intellectual Mode) -->
+                    <div id="intellectualContainer" class="hidden space-y-3">
+                        <!-- Sub-question 1 -->
+                        <div class="p-3 bg-indigo-50/40 border border-indigo-100 rounded-xl space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-bold text-indigo-900">
+                                    第一小題 (占分 4 分 / 80 字內 / 至多 4 行)
+                                </label>
+                                <span id="sub1CountLabel" class="text-[11px] font-mono text-indigo-700">0 字 (0 行)</span>
+                            </div>
+                            <textarea id="essaySub1Textarea" rows="3" placeholder="請在此輸入第 (一) 小題回答（建議 80 字以內，至多 4 行）..." class="textarea textarea-bordered w-full rounded-lg focus:outline-indigo-500 text-slate-800 text-xs leading-relaxed custom-scrollbar p-2.5 bg-white"></textarea>
+                        </div>
+
+                        <!-- Sub-question 2 -->
+                        <div class="p-3 bg-indigo-50/40 border border-indigo-100 rounded-xl space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-bold text-indigo-900">
+                                    第二小題 (占分 21 分 / 400 字內 / 至多 19 行)
+                                </label>
+                                <span id="sub2CountLabel" class="text-[11px] font-mono text-indigo-700">0 字 (0 行)</span>
+                            </div>
+                            <textarea id="essaySub2Textarea" rows="7" placeholder="請在此輸入第 (二) 小題文章（建議 400 字以內，至多 19 行）..." class="textarea textarea-bordered w-full rounded-lg focus:outline-indigo-500 text-slate-800 text-xs leading-relaxed custom-scrollbar p-2.5 bg-white"></textarea>
+                        </div>
+                    </div>
+
+                    <p id="wordCountWarning" class="text-[11px] text-red-500 font-semibold mt-1 hidden">
+                        ⚠️ 字數不符標準（英文最少 30 字 / 國寫情意最少 50 字 / 知性題請完成填寫）
+                    </p>
+
+                    <!-- Submit Diagnosis Button -->
+                    <button id="submitGradingBtn" type="button" class="btn btn-primary w-full text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 border-0 shadow-md font-bold text-sm gap-2 rounded-xl py-3">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>開始大考 AI 診斷</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Output Column (7 cols) -->
+            <div class="lg:col-span-7">
+                <!-- Report Container -->
+                <div id="reportContainer" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-full min-h-[500px]">
+                    <!-- Default Placeholder -->
+                    <div id="reportPlaceholder" class="flex flex-col items-center justify-center h-full py-16 text-center text-slate-400 space-y-3">
+                        <div class="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 text-2xl mb-2">
+                            <i class="fa-solid fa-square-poll-vertical"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-700 text-base">尚未產生批改報告</h3>
+                        <p class="text-xs text-slate-400 max-w-sm">請在右上角選擇科目（英文/國寫知性/國寫情意）、輸入題目與作文內文後，點擊「開始大考 AI 診斷」。</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="reportLoading" class="hidden flex flex-col items-center justify-center h-full py-20 text-center space-y-4">
+                        <span class="loading loading-spinner loading-lg text-blue-600"></span>
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-slate-800 text-sm">大考 AI 閱卷老師診斷中...</h4>
+                            <p class="text-xs text-slate-400">正在依據 CEEC 大考中心標準分析結構、論證、情感與選詞</p>
+                        </div>
+                    </div>
+
+                    <!-- Report Content Display -->
+                    <div id="reportDisplay" class="hidden space-y-6">
+                        <!-- Score Banner Header -->
+                        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+                            <div class="flex justify-between items-start relative z-10">
+                                <div>
+                                    <span id="reportModeBadge" class="badge badge-sm bg-white/20 border-0 text-white font-medium mb-1">英文作文</span>
+                                    <h3 id="reportTitle" class="font-bold text-lg tracking-tight">學測英文作文分析</h3>
+                                    <p id="reportTime" class="text-[11px] text-blue-100 mt-0.5">批改時間：2026/08/01 14:00</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-3xl font-black tracking-tight">
+                                        <span id="reportTotalScore">15.5</span>
+                                        <span class="text-xs font-normal opacity-80">/ <span id="reportMaxScore">20</span> 分</span>
+                                    </div>
+                                    <span id="reportGradeBadge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900 shadow-xs">
+                                        A 級
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Overall Feedback -->
+                        <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4">
+                            <h4 class="text-xs font-bold text-blue-900 mb-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-comment-dots"></i> 大考中心總評與給分建議
+                            </h4>
+                            <p id="reportOverallFeedback" class="text-xs text-slate-700 leading-relaxed font-sans"></p>
+                        </div>
+
+                        <!-- Dimension Scores & Mini Radar Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                            <div id="dimensionList" class="space-y-3">
+                                <!-- Dynamic dimensions will be rendered here -->
+                            </div>
+                            <div class="h-44 w-full flex items-center justify-center bg-slate-50 rounded-xl p-2 border border-slate-100">
+                                <canvas id="reportRadarChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Sentence Feedback Section -->
+                        <div class="space-y-3">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-highlighter text-amber-500"></i>
+                                <span>逐句修辭與文法精進建議</span>
+                            </h4>
+                            <div id="sentenceFeedbackList" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                                <!-- Dynamic feedback items -->
+                            </div>
+                        </div>
+
+                        <!-- Model Exemplar & Golden Sentences -->
+                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-award text-indigo-500"></i>
+                                    <span>大考滿分升級範文</span>
+                                </h4>
+                                <button onclick="copyExemplarText()" class="btn btn-ghost btn-xs text-blue-600 gap-1">
+                                    <i class="fa-solid fa-copy"></i> 複製範文
+                                </button>
+                            </div>
+                            <div id="reportExemplar" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs leading-relaxed text-slate-700 custom-scrollbar max-h-48 overflow-y-auto whitespace-pre-wrap">
+                            </div>
+
+                            <h5 class="text-xs font-bold text-slate-800 pt-1">✨ 寫作黃金萬用佳句：</h5>
+                            <ul id="reportGoldenSentences" class="space-y-1.5">
+                                <!-- Dynamic golden sentences -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: LEARNING DASHBOARD -->
+        <div id="sectionDashboard" class="hidden space-y-6">
+            <!-- Subject Filter Indicator Banner -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <div id="dashboardSubjectNotice" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-blue-100 text-blue-700 border-blue-200">
+                    <i class="fa-solid fa-filter"></i> 當前分析科目：英文作文
+                </div>
+                <p class="text-xs text-slate-400">💡 提示：點選右上角按鈕即可切換觀看「英文」、「國寫知性」或「國寫情意」之歷程</p>
+            </div>
+
+            <!-- Stats Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">批改作文總篇數</p>
+                    <p id="statTotalEssays" class="text-xl font-black text-slate-800 mt-1">0 篇</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">🇬🇧 英文作文平均</p>
+                    <p id="statAvgEnglish" class="text-xl font-black text-blue-600 mt-1">0.0 / 20</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">🇹🇼 國寫知性題平均</p>
+                    <p id="statAvgChineseIntellect" class="text-xl font-black text-indigo-600 mt-1">0.0 / 25</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">🇹🇼 國寫情意題平均</p>
+                    <p id="statAvgChineseEmotion" class="text-xl font-black text-purple-600 mt-1">0.0 / 25</p>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-blue-600"></i>
+                        <span>寫作分數歷次變化趨勢</span>
+                    </h3>
+                    <div class="h-64 w-full">
+                        <canvas id="trendLineChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-radar text-indigo-600"></i>
+                        <span>總體寫作能力雷達圖</span>
+                    </h3>
+                    <div class="h-64 w-full flex items-center justify-center">
+                        <canvas id="overallRadarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-600"></i>
+                    <span>作文批改歷程紀錄</span>
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="table table-sm w-full">
+                        <thead>
+                            <tr class="text-slate-500 text-xs border-b border-slate-200">
+                                <th>日期</th>
+                                <th>科目分類</th>
+                                <th>題目名稱</th>
+                                <th>得分 / 等第</th>
+                                <th class="text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="text-xs">
+                            <!-- Dynamic history rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: GRADING GUIDE -->
+        <div id="sectionGuide" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 mb-2">🎓 大考中心 (CEEC) 評分規準說明</h2>
+                    <p class="text-xs text-slate-500">本系統完全依據台灣大學學科能力測驗官方公開之標準進行分項評分與診斷。</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+                        <h3 class="font-bold text-sm text-blue-700 flex items-center gap-2">
+                            🇬🇧 學測英文作文 (滿分 20 分)
+                        </h3>
+                        <ul class="text-xs space-y-2 text-slate-600">
+                            <li><strong>內容 (Content, 5分)：</strong> 切題度、細節充實度與說明發展。</li>
+                            <li><strong>組織 (Organization, 5分)：</strong> 主題句、銜接詞與段落結構。</li>
+                            <li><strong>文法句構 (Grammar, 5分)：</strong> 句型多樣性、時態與句構正確度。</li>
+                            <li><strong>字彙拼字 (Vocabulary, 5分)：</strong> 用字精準度、拼字與慣用語。</li>
+                        </ul>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+                        <h3 class="font-bold text-sm text-indigo-700 flex items-center gap-2">
+                            🇹🇼 國寫 第一題：知性題 (總分 25 分)
+                        </h3>
+                        <ul class="text-xs space-y-2 text-slate-600">
+                            <li class="bg-indigo-50/80 p-2 rounded-lg border border-indigo-100">
+                                <strong>小題結構與字數限制：</strong>
+                                <ul class="list-disc pl-4 mt-1 space-y-0.5 text-[11px] text-slate-600">
+                                    <li><strong>第一小題 (4分)：</strong>文長 80 字以內 (至多 4 行)。</li>
+                                    <li><strong>第二小題 (21分)：</strong>文長 400 字以內 (至多 19 行)。</li>
+                                </ul>
+                            </li>
+                            <li><strong>審題與主張 (6.25分)：</strong> 精準解讀題目引料，主張明確。</li>
+                            <li><strong>邏輯與推論 (6.25分)：</strong> 舉證客觀充分，推論邏輯嚴密。</li>
+                            <li><strong>條理與結構 (6.25分)：</strong> 段落層次分明，客觀論證完整。</li>
+                            <li><strong>文字與表達 (6.25分)：</strong> 用詞精確嚴謹，表達流暢有力。</li>
+                        </ul>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+                        <h3 class="font-bold text-sm text-purple-700 flex items-center gap-2">
+                            🇹🇼 國寫 第二題：情意題 (滿分 25 分)
+                        </h3>
+                        <ul class="text-xs space-y-2 text-slate-600">
+                            <li><strong>題意與立意 (6.25分)：</strong> 切合主題，思考深刻且具獨特性。</li>
+                            <li><strong>情感與脈絡 (6.25分)：</strong> 情感真摯動人，敘事起承轉合。</li>
+                            <li><strong>文采與意境 (6.25分)：</strong> 善用修辭細節，意象生動感人。</li>
+                            <li><strong>感悟與深度 (6.25分)：</strong> 展現生命體驗與深刻同理思考。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- OCR Confirmation Modal -->
+    <dialog id="ocrConfirmModal" class="modal">
+        <div class="modal-box max-w-2xl bg-white rounded-2xl p-6">
+            <h3 class="font-bold text-base text-slate-800 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-file-pen text-blue-600"></i>
+                <span>確認與校對手寫辨識結果</span>
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">請檢查以下辨識文字，如有錯字、段落黏貼可在此直接調整：</p>
+            <textarea id="ocrModalTextarea" rows="10" class="textarea textarea-bordered w-full rounded-xl text-slate-800 text-sm p-3 font-sans custom-scrollbar focus:outline-blue-500"></textarea>
+            <div class="modal-action flex justify-end gap-2 mt-4">
+                <button id="ocrCancelBtn" class="btn btn-sm btn-ghost">取消</button>
+                <button id="ocrApplyBtn" class="btn btn-sm btn-primary text-white bg-blue-600">帶入作文內文區</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Auth Modal -->
+    <dialog id="authModal" class="modal">
+        <div class="modal-box max-w-sm bg-white rounded-2xl p-6 text-center space-y-4 relative">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2 text-slate-400">✕</button>
+            </form>
+            <h3 id="authModalTitle" class="font-bold text-base text-slate-800">登入學測批改器</h3>
+            <p class="text-xs text-slate-500">登入後即可在雲端保存您的學習歷程與作文批改紀錄。</p>
+
+            <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                <button id="authTabLoginBtn" type="button" class="flex-1 py-1.5 rounded-lg bg-white text-blue-600 shadow-xs transition-all font-bold">帳號登入</button>
+                <button id="authTabRegisterBtn" type="button" class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all font-normal">註冊新帳號</button>
+            </div>
+
+            <div id="authAlert" class="hidden p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl text-left leading-tight"></div>
+
+            <form id="emailAuthForm" onsubmit="return false;" class="space-y-3 text-left">
+                <div id="authNameField" class="hidden space-y-1">
+                    <label class="text-[11px] font-semibold text-slate-600">學生姓名 / 暱稱</label>
+                    <input id="authNameInput" type="text" placeholder="例：王小明" class="input input-sm input-bordered w-full rounded-lg text-xs">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[11px] font-semibold text-slate-600">電子郵件 (Email)</label>
+                    <input id="authEmailInput" type="email" placeholder="student@example.com" class="input input-sm input-bordered w-full rounded-lg text-xs" required>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[11px] font-semibold text-slate-600">密碼</label>
+                    <input id="authPasswordInput" type="password" placeholder="請輸入至少 6 位數密碼" class="input input-sm input-bordered w-full rounded-lg text-xs" required>
+                </div>
+                <button id="authSubmitBtn" type="button" class="btn btn-sm btn-primary w-full text-white bg-blue-600 hover:bg-blue-700 border-0 mt-2">
+                    登入帳號
+                </button>
+            </form>
+
+            <div class="border-t border-slate-200 pt-2">
+                <button id="anonLoginBtn" type="button" class="btn btn-ghost btn-xs text-slate-500 w-full">
+                    繼續以訪客身份體驗
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+        <p>©2026 Hong Xiuquan. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Define global application state before Firebase Module loads to prevent ReferenceErrors
+        window.state = {
+            currentLang: 'english', // 'english' | 'chinese_intellectual' | 'chinese_emotional'
+            inputMode: 'text',     // 'text' | 'ocr'
+            activeTab: 'new',      // 'new' | 'dashboard' | 'guide'
+            authMode: 'login',     // 'login' | 'register'
+            user: null,
+            essayHistory: [],
+            currentEssayAnalysis: null,
+            ocrBase64Image: null,
+            ocrMimeType: 'image/jpeg',
+            promptOcrBase64Image: null,
+            promptOcrMimeType: 'image/jpeg'
+        };
+        const state = window.state;
+    </script>
+
+    <!-- Firebase SDK Modules -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signOut, 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            updateProfile
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            collection, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvB9dSQISh1HM5ucGUj5_GUUUFg6VyWuI",
+            authDomain: "article-ec.firebaseapp.com",
+            projectId: "article-ec",
+            storageBucket: "article-ec.firebasestorage.app",
+            messagingSenderId: "1029422061329",
+            appId: "1:1029422061329:web:d098e6f897559298dfdeb0",
+            measurementId: "G-3Q4CX0RYS6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'article-ec';
+
+        let unsubscribeEssays = null;
+        window.firebaseApp = { auth, db, appId };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const name = user.displayName || (user.isAnonymous ? '訪客學生' : (user.email ? user.email.split('@')[0] : '已登入學生'));
+                window.state.user = {
+                    uid: user.uid,
+                    displayName: name,
+                    photoURL: user.photoURL || 'https://placehold.co/100x100/2563eb/ffffff?text=' + encodeURIComponent(name.charAt(0).toUpperCase())
+                };
+                if (typeof updateAuthUI === 'function') updateAuthUI();
+                subscribeToUserEssays(user.uid);
+            } else {
+                window.state.user = null;
+                window.state.essayHistory = [];
+                window.state.currentEssayAnalysis = null;
+                if (typeof updateAuthUI === 'function') updateAuthUI();
+                if (unsubscribeEssays) {
+                    unsubscribeEssays();
+                    unsubscribeEssays = null;
+                }
+                if (typeof resetReportAndInputs === 'function') resetReportAndInputs();
+                if (window.state.activeTab === 'dashboard' && typeof renderDashboardCharts === 'function') {
+                    renderDashboardCharts();
+                }
+            }
+        });
+
+        function subscribeToUserEssays(userId) {
+            if (unsubscribeEssays) {
+                unsubscribeEssays();
+                unsubscribeEssays = null;
+            }
+            // 立即清空歷史紀錄與當前分析，防止不同帳號間資料混淆
+            window.state.essayHistory = [];
+            window.state.currentEssayAnalysis = null;
+            if (typeof resetReportAndInputs === 'function') resetReportAndInputs();
+
+            if (!userId) return;
+
+            const essaysCol = collection(db, 'artifacts', appId, 'users', userId, 'essays');
+            unsubscribeEssays = onSnapshot(essaysCol, (snapshot) => {
+                const loaded = [];
+                snapshot.forEach((docSnap) => {
+                    loaded.push(docSnap.data());
+                });
+                loaded.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                window.state.essayHistory = loaded;
+                
+                if (window.state.activeTab === 'dashboard' && typeof renderDashboardCharts === 'function') {
+                    renderDashboardCharts();
+                }
+            }, (error) => {
+                console.error("Firestore sync error:", error);
+            });
+        }
+
+        window.handleEmailLogin = async function(email, password) {
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                if (DOM.authModal) DOM.authModal.close();
+                showToast("電子郵件登入成功！", "success");
+            } catch (err) {
+                if (err.code === 'auth/invalid-email') {
+                    showAuthAlert("電子郵件格式不正確，請重新檢查");
+                } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+                    showAuthAlert("帳號或密碼錯誤，請重新確認");
+                } else {
+                    showAuthAlert("登入失敗，請稍後再試");
+                }
+            }
+        };
+
+        window.handleEmailRegister = async function(email, password, displayName) {
+            try {
+                const userCred = await createUserWithEmailAndPassword(auth, email, password);
+                if (displayName && userCred.user) {
+                    await updateProfile(userCred.user, { displayName: displayName });
+                }
+                if (DOM.authModal) DOM.authModal.close();
+                showToast("帳號註冊成功！", "success");
+            } catch (err) {
+                let msg = "註冊失敗，請重試";
+                if (err.code === 'auth/email-already-in-use') {
+                    msg = "此電子郵件已被註冊";
+                } else if (err.code === 'auth/weak-password') {
+                    msg = "密碼強度不足 (需至少 6 位字元)";
+                } else if (err.code === 'auth/invalid-email') {
+                    msg = "電子郵件格式不正確";
+                }
+                showAuthAlert(msg);
+            }
+        };
+
+        window.handleAnonymousLogin = async function() {
+            try {
+                if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+                if (DOM.authModal) DOM.authModal.close();
+                showToast("已以訪客身份體驗模式登入", "info");
+            } catch (err) {
+                showToast("訪客登入失敗", "error");
+            }
+        };
+
+        window.handleLogout = async function() {
+            try {
+                await signOut(auth);
+                showToast("已成功登出", "info");
+            } catch (err) {
+                showToast("登出失敗，請重試", "error");
+            }
+        };
+
+        window.saveEssayToFirestore = async function(essayRecord) {
+            if (!auth.currentUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'essays', essayRecord.essayId);
+                await setDoc(docRef, essayRecord);
+            } catch (err) {
+                console.error("Firestore save error:", err);
+            }
+        };
+    </script>
+
+    <!-- Main Logic Script -->
+    <script>
+        let reportRadarChartInstance = null;
+        let trendLineChartInstance = null;
+        let overallRadarChartInstance = null;
+
+        const DOM = {
+            apiKeyInput: document.getElementById('apiKeyInput'),
+            toggleApiKeyVisibilityBtn: document.getElementById('toggleApiKeyVisibilityBtn'),
+            apiKeyEyeIcon: document.getElementById('apiKeyEyeIcon'),
+            clearApiKeyBtn: document.getElementById('clearApiKeyBtn'),
+
+            tabNew: document.getElementById('tabNew'),
+            tabDashboard: document.getElementById('tabDashboard'),
+            tabGuide: document.getElementById('tabGuide'),
+            langEnglishBtn: document.getElementById('langEnglishBtn'),
+            langChineseIntellectBtn: document.getElementById('langChineseIntellectBtn'),
+            langChineseEmotionBtn: document.getElementById('langChineseEmotionBtn'),
+            sectionNewEssay: document.getElementById('sectionNewEssay'),
+            sectionDashboard: document.getElementById('sectionDashboard'),
+            sectionGuide: document.getElementById('sectionGuide'),
+
+            inputModeTextBtn: document.getElementById('inputModeTextBtn'),
+            inputModeOcrBtn: document.getElementById('inputModeOcrBtn'),
+            essayTitleInput: document.getElementById('essayTitleInput'),
+            togglePromptOcrBtn: document.getElementById('togglePromptOcrBtn'),
+            promptOcrContainer: document.getElementById('promptOcrContainer'),
+            promptDropZone: document.getElementById('promptDropZone'),
+            promptFileInput: document.getElementById('promptFileInput'),
+            promptImagePreviewBox: document.getElementById('promptImagePreviewBox'),
+            promptImagePreview: document.getElementById('promptImagePreview'),
+            promptImageName: document.getElementById('promptImageName'),
+            runPromptOcrBtn: document.getElementById('runPromptOcrBtn'),
+            essayPromptTextarea: document.getElementById('essayPromptTextarea'),
+            ocrUploadBox: document.getElementById('ocrUploadBox'),
+            dropZone: document.getElementById('dropZone'),
+            ocrFileInput: document.getElementById('ocrFileInput'),
+            imagePreviewBox: document.getElementById('imagePreviewBox'),
+            imagePreview: document.getElementById('imagePreview'),
+            imageName: document.getElementById('imageName'),
+            runOcrBtn: document.getElementById('runOcrBtn'),
+
+            singleEssayContainer: document.getElementById('singleEssayContainer'),
+            essayTextarea: document.getElementById('essayTextarea'),
+            wordCountLabel: document.getElementById('wordCountLabel'),
+
+            intellectualContainer: document.getElementById('intellectualContainer'),
+            essaySub1Textarea: document.getElementById('essaySub1Textarea'),
+            essaySub2Textarea: document.getElementById('essaySub2Textarea'),
+            sub1CountLabel: document.getElementById('sub1CountLabel'),
+            sub2CountLabel: document.getElementById('sub2CountLabel'),
+
+            wordCountWarning: document.getElementById('wordCountWarning'),
+            submitGradingBtn: document.getElementById('submitGradingBtn'),
+
+            ocrConfirmModal: document.getElementById('ocrConfirmModal'),
+            ocrModalTextarea: document.getElementById('ocrModalTextarea'),
+            ocrApplyBtn: document.getElementById('ocrApplyBtn'),
+            ocrCancelBtn: document.getElementById('ocrCancelBtn'),
+            authModal: document.getElementById('authModal'),
+            authModalTitle: document.getElementById('authModalTitle'),
+            authTabLoginBtn: document.getElementById('authTabLoginBtn'),
+            authTabRegisterBtn: document.getElementById('authTabRegisterBtn'),
+            authAlert: document.getElementById('authAlert'),
+            authNameField: document.getElementById('authNameField'),
+            authNameInput: document.getElementById('authNameInput'),
+            authEmailInput: document.getElementById('authEmailInput'),
+            authPasswordInput: document.getElementById('authPasswordInput'),
+            authSubmitBtn: document.getElementById('authSubmitBtn'),
+            anonLoginBtn: document.getElementById('anonLoginBtn'),
+            loginBtn: document.getElementById('loginBtn'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            userInfo: document.getElementById('userInfo'),
+            userAvatar: document.getElementById('userAvatar'),
+            userName: document.getElementById('userName'),
+
+            reportPlaceholder: document.getElementById('reportPlaceholder'),
+            reportLoading: document.getElementById('reportLoading'),
+            reportDisplay: document.getElementById('reportDisplay')
+        };
+
+        function setInputMode(mode) {
+            state.inputMode = mode;
+            if (mode === 'text') {
+                DOM.inputModeTextBtn.className = "join-item btn btn-xs btn-active border-0 bg-white shadow-xs text-blue-600 font-semibold px-2.5";
+                DOM.inputModeOcrBtn.className = "join-item btn btn-xs border-0 text-slate-600 font-semibold px-2.5";
+                DOM.ocrUploadBox.classList.add('hidden');
+            } else {
+                DOM.inputModeOcrBtn.className = "join-item btn btn-xs btn-active border-0 bg-white shadow-xs text-blue-600 font-semibold px-2.5";
+                DOM.inputModeTextBtn.className = "join-item btn btn-xs border-0 text-slate-600 font-semibold px-2.5";
+                DOM.ocrUploadBox.classList.remove('hidden');
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            if (!DOM.apiKeyInput) return;
+            if (DOM.apiKeyInput.type === 'password') {
+                DOM.apiKeyInput.type = 'text';
+                if (DOM.apiKeyEyeIcon) DOM.apiKeyEyeIcon.className = 'fa-solid fa-eye-slash';
+            } else {
+                DOM.apiKeyInput.type = 'password';
+                if (DOM.apiKeyEyeIcon) DOM.apiKeyEyeIcon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function getApiKey() {
+            const key = DOM.apiKeyInput ? DOM.apiKeyInput.value.trim() : '';
+            if (!key) {
+                showToast('請先輸入您的 Google Gemini API Key！', 'error');
+                if (DOM.apiKeyInput) DOM.apiKeyInput.focus();
+                return null;
+            }
+            return key;
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            DOM.tabNew.className = "px-4 py-2.5 font-medium text-sm border-b-2 flex items-center gap-2 transition-all " + 
+                (tab === 'new' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700');
+            DOM.tabDashboard.className = "px-4 py-2.5 font-medium text-sm border-b-2 flex items-center gap-2 transition-all " + 
+                (tab === 'dashboard' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700');
+            DOM.tabGuide.className = "px-4 py-2.5 font-medium text-sm border-b-2 flex items-center gap-2 transition-all " + 
+                (tab === 'guide' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700');
+
+            if (tab === 'new') {
+                DOM.sectionNewEssay.classList.remove('hidden');
+                DOM.sectionDashboard.classList.add('hidden');
+                DOM.sectionGuide.classList.add('hidden');
+            } else if (tab === 'dashboard') {
+                DOM.sectionNewEssay.classList.add('hidden');
+                DOM.sectionDashboard.classList.remove('hidden');
+                DOM.sectionGuide.classList.add('hidden');
+                renderDashboardCharts();
+            } else if (tab === 'guide') {
+                DOM.sectionNewEssay.classList.add('hidden');
+                DOM.sectionDashboard.classList.add('hidden');
+                DOM.sectionGuide.classList.remove('hidden');
+            }
+        }
+
+        function initEventListeners() {
+            if (DOM.toggleApiKeyVisibilityBtn) {
+                DOM.toggleApiKeyVisibilityBtn.addEventListener('click', toggleApiKeyVisibility);
+            }
+            if (DOM.clearApiKeyBtn) {
+                DOM.clearApiKeyBtn.addEventListener('click', () => {
+                    DOM.apiKeyInput.value = '';
+                    localStorage.removeItem('gemini_api_key');
+                    showToast('已清除 API Key！', 'info');
+                });
+            }
+            if (DOM.apiKeyInput) {
+                DOM.apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+                DOM.apiKeyInput.addEventListener('input', (e) => {
+                    localStorage.setItem('gemini_api_key', e.target.value.trim());
+                });
+            }
+
+            const emailAuthForm = document.getElementById('emailAuthForm');
+            if (emailAuthForm) {
+                emailAuthForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    handleAuthSubmit();
+                });
+            }
+
+            DOM.langEnglishBtn.addEventListener('click', () => setLanguage('english'));
+            DOM.langChineseIntellectBtn.addEventListener('click', () => setLanguage('chinese_intellectual'));
+            DOM.langChineseEmotionBtn.addEventListener('click', () => setLanguage('chinese_emotional'));
+
+            DOM.inputModeTextBtn.addEventListener('click', () => setInputMode('text'));
+            DOM.inputModeOcrBtn.addEventListener('click', () => setInputMode('ocr'));
+
+            DOM.essayTextarea.addEventListener('input', validateWordCount);
+            DOM.essaySub1Textarea.addEventListener('input', validateWordCount);
+            DOM.essaySub2Textarea.addEventListener('input', validateWordCount);
+
+            DOM.dropZone.addEventListener('click', () => DOM.ocrFileInput.click());
+            DOM.ocrFileInput.addEventListener('change', handleImageUpload);
+            DOM.runOcrBtn.addEventListener('click', processOcr);
+            DOM.ocrApplyBtn.addEventListener('click', applyOcrText);
+            DOM.ocrCancelBtn.addEventListener('click', () => DOM.ocrConfirmModal.close());
+
+            DOM.dropZone.addEventListener('dragover', (e) => e.preventDefault());
+            DOM.dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleImageUpload({ target: { files: e.dataTransfer.files } });
+                }
+            });
+
+            DOM.togglePromptOcrBtn.addEventListener('click', () => {
+                DOM.promptOcrContainer.classList.toggle('hidden');
+            });
+            DOM.promptDropZone.addEventListener('click', () => DOM.promptFileInput.click());
+            DOM.promptFileInput.addEventListener('change', handlePromptFileUpload);
+            DOM.runPromptOcrBtn.addEventListener('click', processPromptOcr);
+
+            DOM.promptDropZone.addEventListener('dragover', (e) => e.preventDefault());
+            DOM.promptDropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handlePromptFileUpload({ target: { files: e.dataTransfer.files } });
+                }
+            });
+
+            DOM.submitGradingBtn.addEventListener('click', runEssayDiagnosis);
+
+            DOM.tabNew.addEventListener('click', () => switchTab('new'));
+            DOM.tabDashboard.addEventListener('click', () => switchTab('dashboard'));
+            DOM.tabGuide.addEventListener('click', () => switchTab('guide'));
+
+            DOM.loginBtn.addEventListener('click', () => {
+                setAuthMode('login');
+                DOM.authModal.showModal();
+            });
+            DOM.authTabLoginBtn.addEventListener('click', () => setAuthMode('login'));
+            DOM.authTabRegisterBtn.addEventListener('click', () => setAuthMode('register'));
+            DOM.authSubmitBtn.addEventListener('click', handleAuthSubmit);
+            DOM.anonLoginBtn.addEventListener('click', () => {
+                if (window.handleAnonymousLogin) window.handleAnonymousLogin();
+            });
+            DOM.logoutBtn.addEventListener('click', () => {
+                if (window.handleLogout) window.handleLogout();
+            });
+        }
+
+        window.resetReportAndInputs = function() {
+            if (DOM.reportDisplay) DOM.reportDisplay.classList.add('hidden');
+            if (DOM.reportLoading) DOM.reportLoading.classList.add('hidden');
+            if (DOM.reportPlaceholder) DOM.reportPlaceholder.classList.remove('hidden');
+        };
+
+        function setAuthMode(mode) {
+            state.authMode = mode;
+            hideAuthAlert();
+            if (mode === 'login') {
+                DOM.authTabLoginBtn.className = "flex-1 py-1.5 rounded-lg bg-white text-blue-600 shadow-xs transition-all font-bold";
+                DOM.authTabRegisterBtn.className = "flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all font-normal";
+                DOM.authModalTitle.textContent = "登入學測批改器";
+                DOM.authNameField.classList.add('hidden');
+                DOM.authSubmitBtn.textContent = "登入帳號";
+            } else {
+                DOM.authTabRegisterBtn.className = "flex-1 py-1.5 rounded-lg bg-white text-blue-600 shadow-xs transition-all font-bold";
+                DOM.authTabLoginBtn.className = "flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all font-normal";
+                DOM.authModalTitle.textContent = "註冊新帳號";
+                DOM.authNameField.classList.remove('hidden');
+                DOM.authSubmitBtn.textContent = "註冊並登入";
+            }
+        }
+
+        function showAuthAlert(msg) {
+            DOM.authAlert.textContent = msg;
+            DOM.authAlert.classList.remove('hidden');
+        }
+
+        function hideAuthAlert() {
+            DOM.authAlert.classList.add('hidden');
+            DOM.authAlert.textContent = '';
+        }
+
+        function handleAuthSubmit() {
+            hideAuthAlert();
+            const email = DOM.authEmailInput.value.trim();
+            const password = DOM.authPasswordInput.value.trim();
+            const name = DOM.authNameInput.value.trim();
+
+            if (!email || !password) {
+                showAuthAlert("請填寫電子郵件與密碼！");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showAuthAlert("請輸入有效的電子郵件格式");
+                return;
+            }
+
+            if (state.authMode === 'login') {
+                if (window.handleEmailLogin) {
+                    window.handleEmailLogin(email, password);
+                }
+            } else {
+                if (password.length < 6) {
+                    showAuthAlert("密碼長度需至少為 6 個字元！");
+                    return;
+                }
+                if (window.handleEmailRegister) {
+                    window.handleEmailRegister(email, password, name);
+                }
+            }
+        }
+
+        function setLanguage(lang) {
+            state.currentLang = lang;
+            
+            DOM.langEnglishBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 font-normal whitespace-nowrap";
+            DOM.langChineseIntellectBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 font-normal whitespace-nowrap";
+            DOM.langChineseEmotionBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 font-normal whitespace-nowrap";
+
+            if (lang === 'english') {
+                DOM.langEnglishBtn.className = "px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm transition-all flex items-center gap-1 font-bold whitespace-nowrap";
+                DOM.singleEssayContainer.classList.remove('hidden');
+                DOM.intellectualContainer.classList.add('hidden');
+            } else if (lang === 'chinese_intellectual') {
+                DOM.langChineseIntellectBtn.className = "px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center gap-1 font-bold whitespace-nowrap";
+                DOM.singleEssayContainer.classList.add('hidden');
+                DOM.intellectualContainer.classList.remove('hidden');
+            } else if (lang === 'chinese_emotional') {
+                DOM.langChineseEmotionBtn.className = "px-3 py-1.5 rounded-lg bg-white text-purple-600 shadow-sm transition-all flex items-center gap-1 font-bold whitespace-nowrap";
+                DOM.singleEssayContainer.classList.remove('hidden');
+                DOM.intellectualContainer.classList.add('hidden');
+            }
+            validateWordCount();
+
+            // 若目前正處於「學習歷程與雷達圖」頁籤，點擊右上角科目按鈕時立即更新儀表板圖表與統計數據
+            if (state.activeTab === 'dashboard' && typeof renderDashboardCharts === 'function') {
+                renderDashboardCharts();
+            }
+        }
+
+        async function handleImageUpload(e) {
+            const file = e.target.files ? e.target.files[0] : null;
+            if (!file) return;
+
+            showToast('正在載入考卷檔案...', 'info');
+            try {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    if (typeof pdfjsLib !== 'undefined') {
+                        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const page = await pdf.getPage(1);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                    state.ocrBase64Image = compressedBase64.split(',')[1];
+                    state.ocrMimeType = 'image/jpeg';
+
+                    DOM.imagePreview.src = compressedBase64;
+                    DOM.imageName.textContent = file.name;
+                    DOM.imagePreviewBox.classList.remove('hidden');
+                    showToast('手寫考卷 PDF 已轉繪載入！', 'success');
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+                            const maxDim = 1920;
+
+                            if (width > maxDim || height > maxDim) {
+                                if (width > height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, width, height);
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                            state.ocrBase64Image = compressedBase64.split(',')[1];
+                            state.ocrMimeType = 'image/jpeg';
+
+                            DOM.imagePreview.src = compressedBase64;
+                            DOM.imageName.textContent = file.name;
+                            DOM.imagePreviewBox.classList.remove('hidden');
+                            showToast('手寫考卷照片已載入與優化！', 'success');
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            } catch (err) {
+                console.error("Upload error:", err);
+                showToast('考卷檔案解析失敗，請重新上傳。', 'error');
+            }
+        }
+
+        async function handlePromptFileUpload(e) {
+            const file = e.target.files ? e.target.files[0] : null;
+            if (!file) return;
+
+            showToast('正在處理題目圖檔...', 'info');
+
+            try {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    if (typeof pdfjsLib !== 'undefined') {
+                        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const page = await pdf.getPage(1);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                    state.promptOcrBase64Image = compressedBase64.split(',')[1];
+                    state.promptOcrMimeType = 'image/jpeg';
+
+                    DOM.promptImagePreview.src = compressedBase64;
+                    DOM.promptImageName.textContent = file.name;
+                    DOM.promptImagePreviewBox.classList.remove('hidden');
+                    showToast('題目 PDF 解析完成！', 'success');
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+                            const maxDim = 1920;
+
+                            if (width > maxDim || height > maxDim) {
+                                if (width > height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, width, height);
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                            state.promptOcrBase64Image = compressedBase64.split(',')[1];
+                            state.promptOcrMimeType = 'image/jpeg';
+
+                            DOM.promptImagePreview.src = compressedBase64;
+                            DOM.promptImageName.textContent = file.name;
+                            DOM.promptImagePreviewBox.classList.remove('hidden');
+                            showToast('題目照片已載入！', 'success');
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            } catch (err) {
+                console.error("Prompt upload error:", err);
+                showToast('題目檔案解析失敗。', 'error');
+            }
+        }
+
+        async function processPromptOcr() {
+            if (!state.promptOcrBase64Image) {
+                showToast('請先上傳題目圖片或 PDF 檔！', 'error');
+                return;
+            }
+
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+
+            DOM.runPromptOcrBtn.disabled = true;
+            DOM.runPromptOcrBtn.innerHTML = `<span class="loading loading-spinner loading-xs"></span> 辨識中...`;
+
+            try {
+                const prompt = state.currentLang === 'english'
+                    ? "Transcribe all text in this image accurately, including English writing prompt and specific requirements. Return plain text only."
+                    : "精準辨識並轉錄圖中的學測寫作題目原文與具體寫作要求。僅輸出辨識後的純文字。";
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: state.promptOcrMimeType || "image/jpeg", data: state.promptOcrBase64Image } }
+                        ]
+                    }]
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API error ${response.status}`);
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+                if (text && text.trim().length > 0) {
+                    DOM.essayPromptTextarea.value = text.trim();
+                    showToast('題目文字辨識完成，已帶入寫作需求區塊！', 'success');
+                } else {
+                    showToast('未辨識到題目文字，請確認照片清晰度。', 'error');
+                }
+            } catch (err) {
+                console.error("Prompt OCR Error:", err);
+                showToast('題目辨識連線失敗，請檢查 API Key 是否正確。', 'error');
+            } finally {
+                DOM.runPromptOcrBtn.disabled = false;
+                DOM.runPromptOcrBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> 辨識題目文字`;
+            }
+        }
+
+        async function processOcr() {
+            if (!state.ocrBase64Image) {
+                showToast('請先上傳手寫考卷照片或 PDF 文件！', 'error');
+                return;
+            }
+
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+
+            DOM.runOcrBtn.disabled = true;
+            DOM.runOcrBtn.innerHTML = `<span class="loading loading-spinner loading-xs"></span> 辨識中...`;
+
+            try {
+                const prompt = state.currentLang === 'english' 
+                    ? "Transcribe the handwritten English essay accurately. Infer ambiguous handwriting based on Taiwanese high school student writing context. Ignore background lighting/stains. Return plain text only."
+                    : "精準辨識並轉錄圖中的手寫國寫作文內容。請根據上下文推斷手寫模糊字詞，忽略紙張塗改痕跡。僅輸出辨識後的純文字。";
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: state.ocrMimeType || "image/jpeg", data: state.ocrBase64Image } }
+                        ]
+                    }]
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API status: ${response.status}`);
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+                if (text && text.trim().length > 0) {
+                    DOM.ocrModalTextarea.value = text.trim();
+                    DOM.ocrConfirmModal.showModal();
+                    showToast('OCR 辨識完成！請確認文字是否無誤。', 'success');
+                } else {
+                    showToast('辨識內容為空，請重新拍攝清晰照片。', 'error');
+                }
+            } catch (err) {
+                console.error("OCR Error:", err);
+                showToast('OCR 辨識失敗，請檢查 API Key 是否正確。', 'error');
+            } finally {
+                DOM.runOcrBtn.disabled = false;
+                DOM.runOcrBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> 辨識手寫字`;
+            }
+        }
+
+        function applyOcrText() {
+            const ocrText = DOM.ocrModalTextarea.value.trim();
+            if (state.currentLang === 'chinese_intellectual') {
+                DOM.essaySub2Textarea.value = ocrText;
+                showToast('已將 OCR 文字帶入第二小題文字區！', 'success');
+            } else {
+                DOM.essayTextarea.value = ocrText;
+                showToast('已成功帶入校對後文字！', 'success');
+            }
+            validateWordCount();
+            DOM.ocrConfirmModal.close();
+        }
+
+        async function runEssayDiagnosis() {
+            const defaultTitle = state.currentLang === 'english' ? "未命名英文作文" : (state.currentLang === 'chinese_intellectual' ? "未命名國寫知性題" : "未命名國寫情意題");
+            const title = DOM.essayTitleInput.value.trim() || defaultTitle;
+            const promptRequirements = DOM.essayPromptTextarea.value.trim();
+
+            if (!validateWordCount()) {
+                showToast(`輸入字數未達標準！`, 'error');
+                return;
+            }
+
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+
+            DOM.reportPlaceholder.classList.add('hidden');
+            DOM.reportDisplay.classList.add('hidden');
+            DOM.reportLoading.classList.remove('hidden');
+
+            let rawContent = "";
+            let wordStatsNotice = "";
+
+            if (state.currentLang === 'chinese_intellectual') {
+                const sub1 = DOM.essaySub1Textarea.value.trim();
+                const sub2 = DOM.essaySub2Textarea.value.trim();
+                
+                const c1 = sub1.length;
+                const l1 = calculateGridLines(sub1);
+                const c2 = sub2.length;
+                const l2 = calculateGridLines(sub2);
+
+                rawContent = `【第一小題】\n${sub1}\n\n【第二小題】\n${sub2}`;
+                wordStatsNotice = `[前端客觀統計數據（事實標註）]: 第一小題字數: ${c1}字, 折算稿紙: ${l1}行；第二小題字數: ${c2}字, 折算稿紙: ${l2}行。請直接依據此客觀統計判斷是否符合第一小題80字/4行內與第二小題400字/19行內的限制，勿重複自行估算字數。`;
+            } else {
+                rawContent = DOM.essayTextarea.value.trim();
+                const charCount = state.currentLang === 'english' ? rawContent.split(/\s+/).length : rawContent.length;
+                if (state.currentLang === 'chinese_emotional') {
+                    const linesCount = calculateGridLines(rawContent);
+                    wordStatsNotice = `[前端客觀統計數據]: 文章總字數為 ${charCount} 字，折算學測稿紙（每行22字）約為 ${linesCount} 行。請注意：此行數僅供考生參考卷面版面長度，請勿因此行數進行扣分。`;
+                } else {
+                    wordStatsNotice = `[前端客觀統計數據]: 文章總長度約 ${charCount} ${state.currentLang === 'english' ? '字 (words)' : '字'}。`;
+                }
+            }
+
+            let systemPrompt = "";
+            if (state.currentLang === 'english') {
+                systemPrompt = `You are an expert evaluator for Taiwan's GSAT (學測) English writing exam. Grade the essay according to CEEC official standards (Total 20 pts: Content 5, Organization 5, Grammar/Syntax 5, Vocabulary/Spelling 5). Evaluate alignment with prompt instructions. Grades: A+ (18-20), A (15-17), B (10-14), C (0-9). Provide structured JSON.`;
+            } else if (state.currentLang === 'chinese_intellectual') {
+                systemPrompt = `你是一位台灣學測國文寫作（國寫第一題：知性題）專業閱卷老師。請依據大考中心官方評分標準評分（總分 25 分）。
+
+國寫知性題結構與配分標準：
+- 第一小題（4分）：文長以 80 字以內為限（至多 4 行）。
+- 第二小題（21分）：文長以 400 字以內為限（至多 19 行）。
+
+知性題四大評分維度（各 6.25 分，合計 25 分）：
+1. content: 審題與立場主張（是否明確解讀引料、主張是否清晰）
+2. organization: 邏輯推論與結構（舉證是否客觀充實、邏輯是否嚴密）
+3. grammar: 論證條理與客觀性（段落轉折是否清晰、客觀論述能力）
+4. vocabulary: 文字表達與精準度（用詞是否嚴謹精確、流暢無語病）
+
+特別審視與扣分機制：
+- 請依據使用者提供的 [前端客觀統計數據] 審視第一與第二小題之字數與行數是否超出限制。若第一小題超過80字或4行，或第二小題超過400字或19行，請於評語中明確註明並酌扣總分 1-2 分。
+- 審視文章錯別字是否過多，若錯字頻繁請於評語及逐句修辭中標示並斟酌扣分。
+
+等第：A+ (22-25), A (18-21), B (12-17), C (0-11)。請輸出 structured JSON。`;
+            } else { // chinese_emotional
+                systemPrompt = `你是一位台灣學測國文寫作（國寫第二題：情意題）專業閱卷老師。請依據大考中心官方評分標準評分（單題滿分 25 分）。
+情意題四大評分維度（各 6.25 分，合計 25 分）：
+1. content: 題意理解與核心立意（切合主題、思想深刻具獨特性）
+2. organization: 情感脈絡與層次佈局（敘事起承轉合、情感真摯）
+3. grammar: 文采修辭與意境營造（善用修辭細節、意象生動）
+4. vocabulary: 感悟深度與同理思考（展現生命體驗與深刻思考）
+等第：A+ (22-25), A (18-21), B (12-17), C (0-11)。請輸出 structured JSON。`;
+            }
+
+            const userPrompt = `Essay Title: ${title}\nWriting Requirements / Prompt Instructions:\n${promptRequirements || "無特別指定額外寫作要求"}\n\n${wordStatsNotice}\n\nEssay Content:\n${rawContent}`;
+
+            const responseSchema = {
+                type: "OBJECT",
+                properties: {
+                    totalScore: { type: "NUMBER" },
+                    maxScore: { type: "NUMBER" },
+                    grade: { type: "STRING" },
+                    overallFeedback: { type: "STRING" },
+                    dimensions: {
+                        type: "OBJECT",
+                        properties: {
+                            content: { type: "NUMBER" },
+                            organization: { type: "NUMBER" },
+                            grammar: { type: "NUMBER" },
+                            vocabulary: { type: "NUMBER" }
+                        },
+                        required: ["content", "organization", "grammar", "vocabulary"]
+                    },
+                    sentenceFeedback: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                original: { type: "STRING" },
+                                corrected: { type: "STRING" },
+                                type: { type: "STRING" },
+                                explanation: { type: "STRING" }
+                            },
+                            required: ["original", "corrected", "type", "explanation"]
+                        }
+                    },
+                    exemplar: { type: "STRING" },
+                    goldenSentences: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    }
+                },
+                required: ["totalScore", "maxScore", "grade", "overallFeedback", "dimensions", "sentenceFeedback", "exemplar", "goldenSentences"]
+            };
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: responseSchema,
+                    temperature: 0.2
+                }
+            };
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) throw new Error(`API error HTTP ${response.status}`);
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error("Invalid AI response");
+
+                const analysis = JSON.parse(jsonText);
+
+                const essayRecord = {
+                    essayId: 'essay_' + Date.now(),
+                    userId: state.user ? state.user.uid : 'guest',
+                    languageMode: state.currentLang,
+                    title: title,
+                    promptRequirements: promptRequirements,
+                    rawContent: rawContent,
+                    createdAt: new Date().toISOString(),
+                    analysisResult: analysis
+                };
+
+                state.currentEssayAnalysis = essayRecord;
+                state.essayHistory.unshift(essayRecord);
+
+                if (window.saveEssayToFirestore) {
+                    window.saveEssayToFirestore(essayRecord);
+                }
+
+                renderGradingReport(essayRecord);
+                showToast('批改完成！成功生成大考診斷報告。', 'success');
+
+            } catch (err) {
+                console.error("Grading Error:", err);
+                DOM.reportLoading.classList.add('hidden');
+                DOM.reportPlaceholder.classList.remove('hidden');
+                showToast('診斷連線失敗，請確認 API Key 是否正確或稍後再試。', 'error');
+            }
+        }
+
+        function renderGradingReport(record) {
+            const data = record.analysisResult;
+            const mode = record.languageMode;
+
+            DOM.reportLoading.classList.add('hidden');
+            DOM.reportDisplay.classList.remove('hidden');
+
+            let badgeText = "英文作文";
+            if (mode === 'chinese_intellectual') badgeText = "國寫 (知性題)";
+            if (mode === 'chinese_emotional') badgeText = "國寫 (情意題)";
+
+            document.getElementById('reportModeBadge').textContent = badgeText;
+            document.getElementById('reportTime').textContent = new Date(record.createdAt).toLocaleString('zh-TW');
+            document.getElementById('reportTitle').textContent = record.title;
+            document.getElementById('reportTotalScore').textContent = data.totalScore;
+            document.getElementById('reportMaxScore').textContent = data.maxScore;
+            document.getElementById('reportGradeBadge').textContent = data.grade + " 級";
+            document.getElementById('reportOverallFeedback').textContent = data.overallFeedback;
+
+            const dimList = document.getElementById('dimensionList');
+            dimList.innerHTML = '';
+
+            let dimLabels = { content: '內容 (Content)', organization: '組織 (Organization)', grammar: '文法句構 (Grammar)', vocabulary: '字彙拼字 (Vocabulary)' };
+            if (mode === 'chinese_intellectual') {
+                dimLabels = { content: '審題與立場主張', organization: '邏輯推論與結構', grammar: '論證條理與客觀性', vocabulary: '文字表達與精準度' };
+            } else if (mode === 'chinese_emotional') {
+                dimLabels = { content: '題意理解與立意', organization: '情感脈絡與層次', grammar: '文采修辭與意境', vocabulary: '感悟深度與同理' };
+            }
+
+            const maxDimScore = mode === 'english' ? 5 : 6.25;
+
+            for (let [key, val] of Object.entries(data.dimensions)) {
+                const label = dimLabels[key] || key;
+                const pct = Math.min(100, Math.round((val / maxDimScore) * 100));
+                
+                dimList.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                            <span>${label}</span>
+                            <span class="text-blue-600">${val} / ${maxDimScore}</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            renderReportRadarChart(data.dimensions, maxDimScore, mode);
+
+            const sentenceList = document.getElementById('sentenceFeedbackList');
+            sentenceList.innerHTML = '';
+
+            if (!data.sentenceFeedback || data.sentenceFeedback.length === 0) {
+                sentenceList.innerHTML = `<p class="text-xs text-slate-500">本篇作文結構嚴謹，無明顯語病與修辭問題！</p>`;
+            } else {
+                data.sentenceFeedback.forEach((item, index) => {
+                    const isError = item.type === 'grammar' || item.type === 'spelling';
+                    const badgeBg = isError ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200';
+                    const typeText = item.type === 'grammar' ? '文法/語病' : (item.type === 'spelling' ? '錯別字' : '建議升級');
+
+                    sentenceList.innerHTML += `
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="badge ${badgeBg} border font-semibold text-[10px]">${typeText}</span>
+                                <span class="text-slate-400 font-mono">#${index + 1}</span>
+                            </div>
+                            <div class="text-slate-800">
+                                <span class="line-through text-red-500 mr-2">${escapeHtml(item.original)}</span>
+                                <i class="fa-solid fa-arrow-right text-slate-400 text-[10px] mr-2"></i>
+                                <span class="font-bold text-emerald-600">${escapeHtml(item.corrected)}</span>
+                            </div>
+                            <p class="text-slate-500 text-[11px] bg-white p-2 rounded border border-slate-100">${escapeHtml(item.explanation)}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('reportExemplar').textContent = data.exemplar;
+            const goldenList = document.getElementById('reportGoldenSentences');
+            goldenList.innerHTML = '';
+            (data.goldenSentences || []).forEach(sentence => {
+                goldenList.innerHTML += `
+                    <li class="text-xs text-slate-700 bg-amber-50/60 p-2.5 rounded-lg border border-amber-200/50 flex items-start gap-2">
+                        <i class="fa-solid fa-quote-left text-amber-400 mt-0.5"></i>
+                        <span>${escapeHtml(sentence)}</span>
+                    </li>
+                `;
+            });
+        }
+
+        function renderReportRadarChart(dimensions, maxScore, mode) {
+            const ctx = document.getElementById('reportRadarChart').getContext('2d');
+            if (reportRadarChartInstance) reportRadarChartInstance.destroy();
+
+            let labels = ['內容', '組織', '文法', '字彙'];
+            if (mode === 'chinese_intellectual') labels = ['主張', '推論', '條理', '表達'];
+            if (mode === 'chinese_emotional') labels = ['立意', '脈絡', '修辭', '感悟'];
+
+            const dataVals = [dimensions.content, dimensions.organization, dimensions.grammar, dimensions.vocabulary];
+
+            reportRadarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '得分',
+                        data: dataVals,
+                        backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                        borderColor: '#2563EB',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#2563EB'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: { min: 0, max: maxScore, ticks: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderDashboardCharts() {
+            const history = state.essayHistory;
+            const currentMode = state.currentLang;
+            const filteredHistory = history.filter(e => e.languageMode === currentMode);
+
+            let modeLabelText = "英文作文";
+            let modeBadgeClass = "bg-blue-100 text-blue-700 border-blue-200";
+            if (currentMode === 'chinese_intellectual') {
+                modeLabelText = "國寫知性題";
+                modeBadgeClass = "bg-indigo-100 text-indigo-700 border-indigo-200";
+            } else if (currentMode === 'chinese_emotional') {
+                modeLabelText = "國寫情意題";
+                modeBadgeClass = "bg-purple-100 text-purple-700 border-purple-200";
+            }
+
+            const noticeEl = document.getElementById('dashboardSubjectNotice');
+            if (noticeEl) {
+                noticeEl.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${modeBadgeClass}`;
+                noticeEl.innerHTML = `<i class="fa-solid fa-filter"></i> 當前分析科目：${modeLabelText}`;
+            }
+
+            document.getElementById('statTotalEssays').textContent = `${filteredHistory.length} 篇 (${modeLabelText})`;
+
+            const engEssays = history.filter(e => e.languageMode === 'english');
+            const intelEssays = history.filter(e => e.languageMode === 'chinese_intellectual');
+            const emoEssays = history.filter(e => e.languageMode === 'chinese_emotional');
+
+            const avgEng = engEssays.length > 0 
+                ? (engEssays.reduce((s, e) => s + (e.analysisResult?.totalScore || 0), 0) / engEssays.length).toFixed(1) : "0.0";
+            const avgIntel = intelEssays.length > 0 
+                ? (intelEssays.reduce((s, e) => s + (e.analysisResult?.totalScore || 0), 0) / intelEssays.length).toFixed(1) : "0.0";
+            const avgEmo = emoEssays.length > 0 
+                ? (emoEssays.reduce((s, e) => s + (e.analysisResult?.totalScore || 0), 0) / emoEssays.length).toFixed(1) : "0.0";
+
+            document.getElementById('statAvgEnglish').textContent = `${avgEng} / 20`;
+            document.getElementById('statAvgChineseIntellect').textContent = `${avgIntel} / 25`;
+            document.getElementById('statAvgChineseEmotion').textContent = `${avgEmo} / 25`;
+
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+            if (filteredHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">目前尚無 ${modeLabelText} 作文批改紀錄</td></tr>`;
+            } else {
+                filteredHistory.forEach((record) => {
+                    const dateStr = new Date(record.createdAt).toLocaleDateString('zh-TW');
+                    const originalIndex = history.indexOf(record);
+                    
+                    let badgeClass = "badge-primary";
+                    if (record.languageMode === 'chinese_intellectual') badgeClass = "badge-secondary";
+                    if (record.languageMode === 'chinese_emotional') badgeClass = "badge-accent";
+
+                    let tagText = "英文";
+                    if (record.languageMode === 'chinese_intellectual') tagText = "知性題";
+                    if (record.languageMode === 'chinese_emotional') tagText = "情意題";
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 cursor-pointer" onclick="viewHistoryRecord(${originalIndex})">
+                            <td class="py-3 px-4 font-mono text-xs text-slate-500">${dateStr}</td>
+                            <td class="py-3 px-4"><span class="badge ${badgeClass} badge-outline text-[10px]">${tagText}</span></td>
+                            <td class="py-3 px-4 font-semibold text-slate-800 max-w-xs truncate">${escapeHtml(record.title)}</td>
+                            <td class="py-3 px-4 font-bold text-blue-600">${record.analysisResult.totalScore} 分 (${record.analysisResult.grade}級)</td>
+                            <td class="py-3 px-4 text-right">
+                                <button class="btn btn-ghost btn-xs text-blue-600">檢視報告</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // Trend Line Chart
+            const trendCtx = document.getElementById('trendLineChart').getContext('2d');
+            if (trendLineChartInstance) trendLineChartInstance.destroy();
+
+            const trendLabels = filteredHistory.slice().reverse().map(e => new Date(e.createdAt).toLocaleDateString('zh-TW').slice(5));
+            const trendScores = filteredHistory.slice().reverse().map(e => e.analysisResult.totalScore);
+
+            const isEng = currentMode === 'english';
+            trendLineChartInstance = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: trendLabels.length ? trendLabels : ['無紀錄'],
+                    datasets: [{
+                        label: `${modeLabelText}得分`,
+                        data: trendScores.length ? trendScores : [0],
+                        borderColor: isEng ? '#2563EB' : (currentMode === 'chinese_intellectual' ? '#4F46E5' : '#9333EA'),
+                        backgroundColor: isEng ? 'rgba(37, 99, 235, 0.05)' : 'rgba(79, 70, 229, 0.05)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { beginAtZero: true, max: isEng ? 20 : 25 } 
+                    }
+                }
+            });
+
+            // Overall Radar Chart
+            const overallCtx = document.getElementById('overallRadarChart').getContext('2d');
+            if (overallRadarChartInstance) overallRadarChartInstance.destroy();
+
+            let radarLabels = ['內容 (Content)', '組織 (Organization)', '文法句構 (Grammar)', '字彙拼字 (Vocabulary)'];
+            if (currentMode === 'chinese_intellectual') {
+                radarLabels = ['審題與立場', '邏輯與推論', '條理與客觀', '文字精準度'];
+            } else if (currentMode === 'chinese_emotional') {
+                radarLabels = ['題意與立意', '情感與脈絡', '文采與意境', '感悟與同理'];
+            }
+            
+            const maxRadarScore = isEng ? 5 : 6.25;
+            let radarData = [0, 0, 0, 0];
+
+            if (filteredHistory.length > 0) {
+                const avgContent = filteredHistory.reduce((s, e) => s + (e.analysisResult?.dimensions?.content || 0), 0) / filteredHistory.length;
+                const avgOrg = filteredHistory.reduce((s, e) => s + (e.analysisResult?.dimensions?.organization || 0), 0) / filteredHistory.length;
+                const avgGrammar = filteredHistory.reduce((s, e) => s + (e.analysisResult?.dimensions?.grammar || 0), 0) / filteredHistory.length;
+                const avgVocab = filteredHistory.reduce((s, e) => s + (e.analysisResult?.dimensions?.vocabulary || 0), 0) / filteredHistory.length;
+
+                radarData = [
+                    parseFloat(avgContent.toFixed(2)),
+                    parseFloat(avgOrg.toFixed(2)),
+                    parseFloat(avgGrammar.toFixed(2)),
+                    parseFloat(avgVocab.toFixed(2))
+                ];
+            }
+
+            overallRadarChartInstance = new Chart(overallCtx, {
+                type: 'radar',
+                data: {
+                    labels: radarLabels,
+                    datasets: [{
+                        label: `${modeLabelText}能力平均`,
+                        data: radarData,
+                        backgroundColor: isEng ? 'rgba(37, 99, 235, 0.2)' : 'rgba(79, 70, 229, 0.2)',
+                        borderColor: isEng ? '#2563EB' : '#4F46E5',
+                        borderWidth: 2,
+                        pointBackgroundColor: isEng ? '#2563EB' : '#4F46E5'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: { min: 0, max: maxRadarScore, ticks: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        window.viewHistoryRecord = function(index) {
+            const record = state.essayHistory[index];
+            if (!record) return;
+            switchTab('new');
+            setLanguage(record.languageMode);
+            DOM.essayTitleInput.value = record.title;
+            DOM.essayPromptTextarea.value = record.promptRequirements || '';
+
+            if (record.languageMode === 'chinese_intellectual') {
+                const parts = record.rawContent.split('【第二小題】');
+                if (parts.length > 1) {
+                    DOM.essaySub1Textarea.value = parts[0].replace('【第一小題】', '').trim();
+                    DOM.essaySub2Textarea.value = parts[1].trim();
+                } else {
+                    DOM.essaySub2Textarea.value = record.rawContent;
+                }
+            } else {
+                DOM.essayTextarea.value = record.rawContent;
+            }
+
+            validateWordCount();
+            renderGradingReport(record);
+        };
+
+        function updateAuthUI() {
+            if (state.user) {
+                DOM.loginBtn.classList.add('hidden');
+                DOM.userInfo.classList.remove('hidden');
+                DOM.userName.textContent = state.user.displayName || '學生用戶';
+                if (DOM.userAvatar && state.user.photoURL) {
+                    DOM.userAvatar.src = state.user.photoURL;
+                }
+            } else {
+                DOM.loginBtn.classList.remove('hidden');
+                DOM.userInfo.classList.add('hidden');
+            }
+        }
+
+        function copyExemplarText() {
+            const text = document.getElementById('reportExemplar').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('已將範文複製至剪貼簿！', 'success');
+        }
+
+        function calculateGridLines(text) {
+            if (!text || text.trim() === '') return 0;
+            const lines = text.split('\n');
+            let totalGridLines = 0;
+            for (let line of lines) {
+                if (line.length === 0) {
+                    totalGridLines += 1;
+                } else {
+                    totalGridLines += Math.ceil(line.length / 22);
+                }
+            }
+            return totalGridLines;
+        }
+
+        function validateWordCount() {
+            let isValid = true;
+            if (state.currentLang === 'chinese_intellectual') {
+                const sub1Text = DOM.essaySub1Textarea ? DOM.essaySub1Textarea.value.trim() : '';
+                const sub1Count = sub1Text ? sub1Text.length : 0;
+                const sub1Lines = calculateGridLines(sub1Text);
+                if (DOM.sub1CountLabel) {
+                    DOM.sub1CountLabel.textContent = `${sub1Count} 字 (${sub1Lines} 行)`;
+                    if (sub1Count > 80 || sub1Lines > 4) {
+                        DOM.sub1CountLabel.className = "text-[11px] font-mono text-red-600 font-bold";
+                    } else {
+                        DOM.sub1CountLabel.className = "text-[11px] font-mono text-indigo-700";
+                    }
+                }
+
+                const sub2Text = DOM.essaySub2Textarea ? DOM.essaySub2Textarea.value.trim() : '';
+                const sub2Count = sub2Text ? sub2Text.length : 0;
+                const sub2Lines = calculateGridLines(sub2Text);
+                if (DOM.sub2CountLabel) {
+                    DOM.sub2CountLabel.textContent = `${sub2Count} 字 (${sub2Lines} 行)`;
+                    if (sub2Count > 400 || sub2Lines > 19) {
+                        DOM.sub2CountLabel.className = "text-[11px] font-mono text-red-600 font-bold";
+                    } else {
+                        DOM.sub2CountLabel.className = "text-[11px] font-mono text-indigo-700";
+                    }
+                }
+
+                if (sub1Count === 0 || sub2Count === 0) {
+                    isValid = false;
+                }
+            } else if (state.currentLang === 'english') {
+                const text = DOM.essayTextarea ? DOM.essayTextarea.value.trim() : '';
+                const count = text ? text.split(/\s+/).filter(Boolean).length : 0;
+                if (DOM.wordCountLabel) {
+                    DOM.wordCountLabel.textContent = `${count} 字 (words)`;
+                }
+                if (count < 30) {
+                    isValid = false;
+                }
+            } else { // chinese_emotional
+                const text = DOM.essayTextarea ? DOM.essayTextarea.value.trim() : '';
+                const count = text ? text.length : 0;
+                const lines = calculateGridLines(text);
+                if (DOM.wordCountLabel) {
+                    DOM.wordCountLabel.textContent = `${count} 字 (${lines} 行)`;
+                }
+                if (count < 50) {
+                    isValid = false;
+                }
+            }
+
+            if (DOM.wordCountWarning) {
+                if (!isValid) {
+                    DOM.wordCountWarning.classList.remove('hidden');
+                } else {
+                    DOM.wordCountWarning.classList.add('hidden');
+                }
+            }
+            return isValid;
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-5 right-5 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg z-50 transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-2 ${
+                type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            }`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-xmark' : 'fa-circle-info'}"></i><span>${message}</span>`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initEventListeners();
+            validateWordCount();
+        });
+    </script>
+</body>
+</html>
